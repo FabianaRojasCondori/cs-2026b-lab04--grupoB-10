@@ -1,6 +1,7 @@
 """Guardrails: qué puede hacer el agente, cuántas veces y con qué aprobación."""
 import re
 from dataclasses import dataclass, field
+from typing import Callable, Optional
 
 
 @dataclass
@@ -17,7 +18,9 @@ class Politica:
     comandos_permitidos: tuple = (r"^python -m pytest\b", r"^radon cc\b", r"^lint-imports\b", r"^git (status|diff)\b")
     rutas_protegidas: tuple = ("tests/",)          # el agente no puede "arreglar" las pruebas para que pasen
     max_pasos: int = 15
-    aprobar_edicion = None                          # función opcional: humano en el circuito (human-in-the-loop)
+    aprobar_edicion: Optional[Callable[[dict], bool]] = None
+    requieren_aprobacion: set = field(default_factory=set)
+    aprobar: Optional[Callable[[str, dict], bool]] = None
 
     def evaluar(self, accion: str, args: dict, paso: int) -> Decision:
         if paso > self.max_pasos:
@@ -34,6 +37,10 @@ class Politica:
                 return Decision(False, f"Ruta protegida: {ruta}")
             if self.aprobar_edicion and not self.aprobar_edicion(args):
                 return Decision(False, "El revisor humano rechazó la edición")
+        if accion in self.requieren_aprobacion and not (
+            self.aprobar and self.aprobar(accion, args)
+        ):
+            return Decision(False, f"{accion} requiere aprobación humana y no fue aprobada")
         return Decision(True)
 
 

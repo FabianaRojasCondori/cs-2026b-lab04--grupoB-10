@@ -27,6 +27,28 @@ def test_politica_bloquea_comandos_de_red_y_pruebas():
 def test_politica_respeta_presupuesto_de_pasos():
     assert not Politica(max_pasos=3).evaluar("leer_archivo", {"ruta": "a"}, 4).permitido
 
+def test_politica_exige_aprobacion_para_herramientas_de_escritura():
+    args = {"material": "PAPEL"}
+    sin_aprobador = Politica(
+        herramientas_permitidas={"registrar_solicitud"},
+        requieren_aprobacion={"registrar_solicitud"},
+    )
+    assert not sin_aprobador.evaluar("registrar_solicitud", args, 1).permitido
+
+    aprobada = Politica(
+        herramientas_permitidas={"registrar_solicitud"},
+        requieren_aprobacion={"registrar_solicitud"},
+        aprobar=lambda accion, argumentos: accion == "registrar_solicitud",
+    )
+    assert aprobada.evaluar("registrar_solicitud", args, 1).permitido
+
+    rechazada = Politica(
+        herramientas_permitidas={"registrar_solicitud"},
+        requieren_aprobacion={"registrar_solicitud"},
+        aprobar=lambda accion, argumentos: False,
+    )
+    assert not rechazada.evaluar("registrar_solicitud", args, 1).permitido
+
 def test_sandbox_impide_salir_del_directorio(tmp_path):
     with pytest.raises(PermissionError):
         Herramientas(tmp_path).leer_archivo("../../etc/passwd")
