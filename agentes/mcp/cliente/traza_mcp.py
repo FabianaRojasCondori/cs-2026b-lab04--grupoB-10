@@ -65,7 +65,14 @@ def metricas(eventos) -> dict:
         "mensajes": len(eventos),
         "errores": errores,
         "latencia_ms": dict(latencias),
-        "bytes": sum(len(json.dumps(evento["msg"])) for evento in eventos),
+        "bytes": sum(
+            len(
+                json.dumps(
+                    evento["msg"], ensure_ascii=False, separators=(",", ":")
+                ).encode("utf-8")
+            )
+            for evento in eventos
+        ),
     }
 
 

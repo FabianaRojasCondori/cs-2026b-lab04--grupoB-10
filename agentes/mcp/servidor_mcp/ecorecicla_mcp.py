@@ -94,17 +94,16 @@ def _ejecutar(operacion, *args):
 
 @mcp.tool(title="Consultar puntos del vecino", annotations=SOLO_LECTURA)
 def puntos_usuario(vecino_id: VecinoId) -> PuntosUsuario:
-    """Consulta el saldo y movimientos ficticios sin modificar la cuenta.
-    vecino_id: vecino-7, vecino-8 o vecino-9. Devuelve vecino_id, saldo y movimientos.
-    No calcula ni acredita puntos por solicitudes nuevas."""
+    """Consulta saldo y movimientos ficticios.
+    vecino_id: vecino-7/8/9. Devuelve vecino_id, saldo y movimientos; no acredita puntos."""
     return _ejecutar(servicio.puntos, vecino_id)
 
 
 @mcp.tool(title="Consultar rutas del día", annotations=SOLO_LECTURA)
 def rutas_del_dia(fecha: Fecha, distrito: Distrito) -> RutaDia:
-    """Lista hasta 20 paradas Pendiente/Asignada ordenadas por dirección.
-    fecha: AAAA-MM-DD. distrito: Cayma, Yanahuara o Cerro Colorado (exacto).
-    Devuelve fecha, distrito, total, truncado y paradas. Sin coincidencias: lista vacía."""
+    """Consulta hasta 20 paradas Pendiente/Asignada, ordenadas por dirección.
+    fecha: AAAA-MM-DD; distrito exacto: Cayma/Yanahuara/Cerro Colorado.
+    Devuelve fecha, distrito, total, truncado y paradas; sin resultados, lista vacía."""
     _fecha_distrito(fecha, distrito)
     return _ejecutar(servicio.rutas, fecha, distrito)
 
@@ -113,11 +112,12 @@ def rutas_del_dia(fecha: Fecha, distrito: Distrito) -> RutaDia:
 def registrar_solicitud(vecino_id: VecinoId, fecha: Fecha, distrito: Distrito,
                         direccion: Direccion, material: Material,
                         volumen_litros: Volumen) -> SolicitudCreada:
-    """Crea un JSON nuevo de solicitud demo Pendiente; requiere aprobación humana en el host.
-    vecino_id: vecino-7/8/9; fecha: AAAA-MM-DD; distrito: Cayma/Yanahuara/Cerro Colorado.
-    direccion: 5–160 caracteres; material: PLASTICO/VIDRIO/PAPEL; volumen_litros: >0 y <=1000.
-    Devuelve solicitud_id, estado, fecha, distrito y demo. No sobrescribe, borra ni notifica.
-    No es idempotente: repetir la llamada crea otra solicitud."""
+    """Crea una solicitud demo Pendiente; requiere aprobación humana del host.
+    vecino_id: vecino-7/8/9; fecha: AAAA-MM-DD; distrito exacto: Cayma/Yanahuara/Cerro Colorado;
+    direccion: 5-160 caracteres visibles tras recortar extremos;
+    material: PLASTICO/VIDRIO/PAPEL;
+    volumen_litros: >0 y <=1000. Devuelve solicitud_id, estado, fecha, distrito y demo.
+    Solo crea; no sobrescribe ni notifica. No es idempotente."""
     _fecha_distrito(fecha, distrito)
     if not 5 <= len(direccion.strip()) <= 160 or any(ord(c) < 32 for c in direccion):
         raise ToolError("Dirección inválida: use 5–160 caracteres visibles en una sola línea")

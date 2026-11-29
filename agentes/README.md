@@ -55,6 +55,8 @@ Los datos son ficticios. El alta se realiza únicamente en el almacenamiento
 local de demostración de `agentes/mcp/datos/solicitudes/`, ignorado por Git.
 El resultado y la descripción de la recuperación de error están en
 [`mcp/entrega-e4.md`](mcp/entrega-e4.md).
+El análisis de la captura, las latencias y la reducción del catálogo para E6
+está en [`mcp/protocolo.md`](mcp/protocolo.md).
 
 ## Cómo pasa un cambio del sandbox al repositorio
 
