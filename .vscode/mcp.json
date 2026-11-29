@@ -1,0 +1,11 @@
+{
+  "servers": {
+    "ecorecicla": {
+      "type": "stdio",
+      "command": ".venv\\Scripts\\python.exe",
+      "args": [
+        "${workspaceFolder}\\agentes\\mcp\\servidor_mcp\\ecorecicla_mcp.py"
+      ]
+    }
+  }
+}
