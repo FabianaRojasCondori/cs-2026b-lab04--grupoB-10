@@ -1,0 +1,10 @@
+# Bitácora de Interacciones con IA — Laboratorio 11 (MCP)
+
+| # | Fase / Integrante | Consulta o Tarea Asistida con IA | Resultado, Verificación y Ajustes Aplicados |
+| :--- | :--- | :--- | :--- |
+| 1 | E1 — Diseño del Catálogo (Persona 1) | Definición de primitivas MCP (3 tools, 2 resources y 1 prompt) para el dominio EcoRecicla AQP. | Se validó la tabla de contratos en `diseno/catalogo-mcp.md`, asegurando que exista una única herramienta de escritura acotada. |
+| 2 | E2/E3 — Servidor y Pruebas (Persona 1) | Implementación en `ecorecicla_mcp.py` con `MCPServer` (`mcp >= 2`), salidas tipadas (`TypedDict`) y pruebas de contrato en `pytest`. | Se verificó con `cliente/explorar.py` y 8+ pruebas automatizadas rechazando entradas inválidas con `ToolError`. |
+| 3 | E4/E5 — Integración y Host (Persona 2) | Conexión del agente del Lab 10 mediante `herramientas_mcp.py`, trazas con `espia.py` y configuración de `.vscode/mcp.json`. | Se probaron consultas reales en lenguaje natural verificando la aprobación humana en la herramienta de escritura. |
+| 4 | E6 — Optimización JSON-RPC (Persona 2) | Análisis de tráfico con `traza_mcp.py` y reducción de tokens en las descripciones del catálogo. | Documentado en `protocolo.md` y diagrama `trazas/mcp_trafico.mmd`, reduciendo la carga del mensaje `tools/list`. |
+| 5 | E7 — Auditoría de Seguridad (Persona 3) | Programación de 2 reglas nuevas en `cliente/auditar.py` (`maxLength` y `destructiveHint`) y creación del servidor externo `terceros/clima_mcp.py`. | **Ajuste clave:** La IA sugirió inicialmente `tool.inputSchema` y `FastMCP` (propios de MCP v1); al ejecutar en nuestro entorno (`mcp >= 2`), se corrigió a `tool.input_schema` y `MCPServer`, logrando auditar ambos servidores exitosamente. |
+| 6 | E8 — Documentación y Cierre (Persona 3) | Redacción de `ADR-011` (`docs/architecture/adr/011-servidor-mcp.md`) y actualización de la sección MCP en `README.md`. | Contrastado contra los archivos reales del repositorio (`ecorecicla_mcp.py`, `protocolo.md` y `seguridad.md`) antes del merge final. |

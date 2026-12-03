@@ -268,3 +268,25 @@ El bucle ReAct opera como una máquina de estados finitos (`Decidiendo` → `Val
 - [ADR-010: Arquitectura del Sistema Agéntico](docs/architecture/adr/010-sistema-agentico.md)
 - [Observación y Métricas Detalladas](agentes/observacion.md)
 - [Bitácora de IA - Lab 10](agentes/bitacora-ia.md)
+
+---
+
+## Servidor MCP - Lab 11
+
+El sistema **EcoRecicla AQP** expone sus capacidades de consulta y registro mediante el **Model Context Protocol (MCP)** usando el SDK oficial de Python (`mcp >= 2`) sobre transporte `stdio`, permitiendo su consumo tanto desde el agente autónomo del Lab 10 como desde hosts externos (VS Code, Claude Code o Gemini CLI).
+
+### Catálogo de Primitivas MCP
+
+| Tipo | Primitiva | Modo / Anotaciones | Descripción |
+| :--- | :--- | :--- | :--- |
+| **Tool** | `puntos_usuario` | `read_only_hint=True` | Consulta el saldo de puntos acumulados de un vecino. |
+| **Tool** | `rutas_del_dia` | `read_only_hint=True` | Obtiene las rutas de recolección programadas por fecha y distrito. |
+| **Tool** | `registrar_solicitud` | `read_only_hint=False`, `destructive_hint=False` | Única herramienta de escritura controlada; requiere aprobación humana previa. |
+| **Resource** | `ecorecicla://adr/{numero}` | Plantilla de lectura | Expone los registros de decisión arquitectónica (ADR) del repositorio. |
+| **Prompt** | `documentar_funcion` | Plantilla guiada | Estandariza la generación de documentación técnica para funciones del proyecto. |
+
+### Guía Rápida de Conexión y Auditoría
+
+1. **Explorar primitivas del servidor:**
+   ```bash
+   python agentes/mcp/cliente/explorar.py
