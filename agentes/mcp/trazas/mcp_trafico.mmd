@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    actor U as Humano
+    participant A as Agente (host MCP)
+    participant S as Servidor MCP EcoRecicla
+    A->>S: server/discover
+    S-->>A: Resultado
+    A->>S: tools/list
+    S-->>A: 3 herramientas descubiertas
+    A->>S: tools/call puntos_usuario
+    S--xA: Error (isError=true)
+    A->>S: tools/call puntos_usuario
+    S-->>A: Resultado
+    A->>S: tools/call rutas_del_dia
+    S-->>A: Resultado
+    A->>S: server/discover
+    S-->>A: Resultado
+    A->>S: tools/list
+    S-->>A: 3 herramientas descubiertas
+    A->>S: tools/call puntos_usuario
+    S--xA: Error (isError=true)
+    A->>S: tools/call puntos_usuario
+    S-->>A: Resultado
+    A->>S: tools/call rutas_del_dia
+    S-->>A: Resultado
+    Note over A: Política local solicita aprobación previa para registrar_solicitud
+    A->>S: tools/call registrar_solicitud
+    S-->>A: Resultado

@@ -1,0 +1,40 @@
+[
+ {
+  "pensamiento": "Pruebo la recuperación solicitada consultando el identificador intencionalmente inválido.",
+  "accion": "puntos_usuario",
+  "args": {
+   "vecino_id": "vecino-70"
+  }
+ },
+ {
+  "pensamiento": "El servidor indica que vecino-70 no existe; corrijo el identificador al vecino válido vecino-7.",
+  "accion": "puntos_usuario",
+  "args": {
+   "vecino_id": "vecino-7"
+  }
+ },
+ {
+  "pensamiento": "Ya confirmé el saldo de vecino-7. Ahora consulto la ruta de Cayma para la fecha solicitada.",
+  "accion": "rutas_del_dia",
+  "args": {
+   "fecha": "2026-11-25",
+   "distrito": "Cayma"
+  }
+ },
+ {
+  "pensamiento": "Ya consulté los puntos y la ruta solicitados. Pido registrar la solicitud demo indicada; la política debe solicitar aprobación en consola antes de ejecutarla.",
+  "accion": "registrar_solicitud",
+  "args": {
+   "vecino_id": "vecino-7",
+   "fecha": "2026-11-25",
+   "distrito": "Cayma",
+   "direccion": "Calle Demo E4 110",
+   "material": "PAPEL",
+   "volumen_litros": 3.0
+  }
+ },
+ {
+  "pensamiento": "La herramienta confirmó el registro y devolvió su identificador y estado; las consultas también se completaron.",
+  "final": "Consulta completada: vecino-7 tiene 25 puntos y la ruta de Cayma del 2026-11-25 contiene 2 paradas. Tras corregir el identificador inválido vecino-70, se registró la solicitud demo 2c323e1d-4fc9-4a27-a957-1a986cf010ef, en estado Pendiente."
+ }
+]
