@@ -1,0 +1,7 @@
+tarea,integrante,modo,herramienta,minutos,iteraciones_con_ia,compuertas_aprobadas_primer_intento,defectos_en_revision,comprende_todo_el_codigo
+T-A,Fabiana Rojas,con_ia,Copilot (modo agente),8,2,7/8,1,Si
+T-A,Andres Ore,sin_ia,-,12,0,8/8,0,Si
+T-B,Fabiana Rojas,sin_ia,-,11,0,8/8,0,Si
+T-B,Andres Ore,con_ia,Antigravity (Gemini),9,2,7/8,1,Si
+T-C,Liz Velazquez,con_ia,Copilot (modo agente),8,1,8/8,0,Si
+T-C,Liz Velazquez,sin_ia,-,10,0,8/8,0,Si
