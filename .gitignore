@@ -9,3 +9,4 @@ agentes/trabajo/
 
 # Lab 12: reporte temporal de cobertura
 trazas/.cov.json
+.coverage

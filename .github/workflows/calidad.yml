@@ -17,4 +17,4 @@ jobs:
       - run: pip install -r requirements-lab07.txt pytest-cov ruff bandit radon import-linter
       - run: lint-imports
       - run: python -m pytest -q
-      - run: python calidad/verificar.py src.puntos.cuenta
+      - run: python calidad/verificar.py src.puntos.mensual
