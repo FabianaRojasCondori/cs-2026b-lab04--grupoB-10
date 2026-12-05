@@ -290,3 +290,48 @@ El sistema **EcoRecicla AQP** expone sus capacidades de consulta y registro medi
 1. **Explorar primitivas del servidor:**
    ```bash
    python agentes/mcp/cliente/explorar.py
+---
+
+## Desarrollo asistido por IA (Lab 12)
+
+En el Laboratorio 12 se implementó la historia de usuario **`HU-12: Calcular los puntos de un usuario en el mes`** (`src/puntos/mensual.py`), previniendo la acreditación duplicada de entregas (`ISSUE-01` / `ADR-007`), utilizando **GitHub Copilot** (plan educativo en VS Code y revisión de PR) y **Antigravity / Gemini** en **modo agente**.
+
+### Flujo de trabajo seguido (SDD + TDD + Compuertas)
+
+1. **Contexto persistente (`AGENTS.md` y `CLAUDE.md`):** Reglas de dominio, reutilización obligatoria de `CuentaPuntos`, fronteras de `.importlinter` (`FF-01`, `FF-02`) y lista blanca de dependencias (`calidad/dependencias_aprobadas.txt`).
+2. **Desarrollo guiado por especificación (`specs/hu-12/`):** Definición de 6 escenarios Gherkin en `spec.md`, arquitectura en `plan.md` y descomposición en 5 tareas atómicas en `tasks.md` antes de escribir código.
+3. **TDD incremental con prompts reutilizables (`.github/prompts/implementar-tarea.prompt.md`):** Pruebas escritas primero en rojo (`tests/test_puntos_mes.py`, commit `17e71f7`), seguidas de implementación mínima por tarea hasta alcanzar 24 pruebas en verde.
+4. **Verificación automatizada y revisión cruzada:** Ejecución de **8 compuertas de calidad** (`calidad/verificar.py` y GitHub Actions) más revisión dual (IA + humana) en el Pull Request `#26`.
+
+### Comparativa de compuertas: *Vibe Coding* vs. Versión Final (`HU-12`)
+
+| Compuerta de calidad | Borrador sin revisar (`borrador_ia.puntos_v0`) | Versión final (`src.puntos.mensual`) |
+| :--- | :---: | :---: |
+| Dependencias aprobadas | **PASA** (1 importación) | **PASA** (4 importaciones) |
+| Pruebas unitarias (`HU-12`) | **FALLA** (0/24 pasan) | **PASA** (24/24 pasan) |
+| Cobertura de código (`>= 85 %`) | **FALLA** (42 %) | **PASA** (100 %) |
+| Estilo y errores (`ruff`) | **PASA** (0 hallazgos) | **PASA** (0 hallazgos) |
+| Seguridad estática (`bandit`) | **PASA** (0 hallazgos) | **PASA** (0 hallazgos) |
+| Complejidad ciclomática (`radon`) | **PASA** (máx. B, CC=6) | **PASA** (máx. B, CC=9) |
+| Detección de secretos | **PASA** (0 secretos) | **PASA** (0 secretos) |
+| Arquitectura (`.importlinter`) | — *(añadida en E5)* | **PASA** (`2 kept, 0 broken`) |
+| **Resultado total** | **5/7 compuertas aprobadas** | **8/8 compuertas aprobadas** |
+
+### Resultados del experimento cruzado de productividad (E6)
+
+Se ejecutó un diseño cruzado con los 3 integrantes del equipo sobre tres tareas equivalentes (`T-A`, `T-B` y `T-C`, $n = 6$ ejecuciones):
+
+| Modalidad | Tiempo promedio | Iteraciones promedio | Compuertas en 1.er intento | Comprensión del código |
+| :--- | :---: | :---: | :---: | :---: |
+| **Con asistencia de IA** (Copilot / Gemini) | **8.3 min** (-24.5 %) | 1.7 | 7.3 / 8 | 100 % (3/3) |
+| **Desarrollo manual sin IA** | **11.0 min** | 0 | 8.0 / 8 | 100 % (3/3) |
+
+* **Hallazgo clave:** La IA redujo el tiempo total en un **24.5 %**, pero omitió casos borde de tipos (rechazo de `bool` en enteros) en 2 de 3 primeras iteraciones, confirmando las conclusiones de **DORA (2025)** y **METR (2025)**: la velocidad inicial de generación requiere compuertas automáticas y revisión humana para garantizar estabilidad.
+
+### Documentación del Lab 12
+* [ADR-012: Política de uso de IA en el desarrollo](docs/architecture/adr/012-uso-de-ia.md)
+* [Bitácora consolidada de interacciones y errores de IA (E7)](docs/lab12/bitacora-ia.md)
+* [Sesión de desarrollo TDD asistido por IA (E1–E3)](docs/lab12/sesion-ia.md)
+* [Revisión cruzada IA vs. Humana del PR #26 (E4)](docs/lab12/revision-pr.md)
+* [Comparativa de compuertas y nueva regla import-linter (E5)](docs/lab12/e5-compuertas.md)
+* [Experimento cruzado de productividad y análisis DORA/METR (E6)](docs/lab12/experimento.md)
