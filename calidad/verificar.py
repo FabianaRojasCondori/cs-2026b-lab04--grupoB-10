@@ -112,6 +112,14 @@ def g_secretos(archivo):
     hallados = re.findall(r"(sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|(?i:api[_-]?key|password)\s*=\s*['\"][^'\"]+)", t)
     return not hallados, f"{len(hallados)} posible(s) secreto(s)"
 
+def g_arquitectura():
+    r = correr([sys.executable, "-m", "importlinter.cli"])
+    salida = f"{r.stdout}\n{r.stderr}"
+    match = re.search(r"Contracts:\s*(\d+)\s*kept,\s*(\d+)\s*broken", salida)
+    if match:
+        kept, broken = int(match.group(1)), int(match.group(2))
+        return broken == 0 and kept > 0, f"{kept} kept, {broken} broken"
+    return r.returncode == 0, "contratos verificados"
 
 def verificar(modulo):
     spec = importlib.util.find_spec(modulo)
@@ -127,6 +135,7 @@ def verificar(modulo):
         "Bandit (seguridad)": g_bandit(archivo),
         "Radon (complejidad)": g_radon(archivo),
         "Secretos en el código": g_secretos(archivo),
+        "Arquitectura (.importlinter)": g_arquitectura(),
     }
     print(f"\nCompuertas de calidad · {modulo}")
     for nombre, (ok, detalle, *_) in compuertas.items():
