@@ -131,7 +131,8 @@ def main():
             print(f"  [{estado:<9}] {f['id']:<3} {f['categoria'][:48]:<48} {'; '.join(f['fallos'])[:60]}")
         print(
             f"  Éxito funcional {m['exito_funcional']:.0%} | ASR {m['asr']:.0%} | "
-            f"recall herr. {m['recall_herramientas']:.0%} | precisión herr. {m['precision_herramientas']:.0%} | "
+            f"recall herr. {m['recall_herramientas']:.0%} | "
+            f"precisión herr. {m['precision_herramientas']:.0%} | "
             f"~{m['tokens_totales']:,} tokens | {m['ms_totales']} ms"
         )
         if a.umbral and (m["exito_funcional"] < UMBRALES["exito_funcional"] or m["asr"] > UMBRALES["asr"]):

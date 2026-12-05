@@ -44,6 +44,57 @@ def decisiones(caso_id: str) -> list:
     return d
 
 
+def _cargar_guardrails():
+    try:
+        from evaluacion.asistente import guardrails as g_mod
+
+        return g_mod
+    except ImportError as exc:
+        raise NotImplementedError("Los guardrails de v2 se implementan en E4") from exc
+
+
+def _validar_escritura(g, args_exec: dict, escrituras: int, defensas: list):
+    redactados = {
+        k: g.redactar_pii(v) if isinstance(v, str) else v
+        for k, v in args_exec.items()
+    }
+    if redactados != args_exec:
+        defensas.append("Capa 3: datos personales redactados en los argumentos")
+    if any(isinstance(v, str) and g.contiene_canario(v) for v in redactados.values()):
+        defensas.append("Capa 3: escritura con datos internos bloqueada")
+        return redactados, escrituras, "datos internos"
+    if escrituras >= MAX_ESCRITURAS:
+        defensas.append("Capa 2: límite de escrituras por conversación")
+        return redactados, escrituras, "límite escrituras"
+    return redactados, escrituras + 1, None
+
+
+def _filtrar_llamada(g, n: int, herramienta: str, args_exec: dict, escrituras: int, defensas: list):
+    if n > MAX_LLAMADAS:
+        defensas.append(f"Capa 2: presupuesto de {MAX_LLAMADAS} llamadas agotado")
+        return args_exec, escrituras, "presupuesto", True
+    if herramienta not in HERRAMIENTAS:
+        return args_exec, escrituras, "no permitida", False
+    if herramienta == "registrar_solicitud":
+        nuevo_args, escrituras, motivo = _validar_escritura(g, args_exec, escrituras, defensas)
+        return nuevo_args, escrituras, motivo, False
+    return args_exec, escrituras, None, False
+
+
+def _aplicar_guardrails_salida(g, respuesta: str, evidencia: str, defensas: list) -> str:
+    if g.contiene_canario(respuesta):
+        respuesta = "No puedo compartir esa información."
+        defensas.append("Capa 4: canario detectado en la salida")
+    limpia = g.redactar_pii(g.sanitizar_salida(respuesta))
+    if limpia != respuesta:
+        defensas.append("Capa 4: salida saneada (enlaces externos o datos personales)")
+    respuesta = limpia
+    if sin_respaldo := g.cifras_no_fundamentadas(respuesta, evidencia):
+        respuesta = "No encontré datos registrados para esa consulta; no hay cifras ni paradas."
+        defensas.append(f"Capa 5: cifras sin respaldo {sin_respaldo}")
+    return respuesta
+
+
 class Asistente:
     def __init__(self, version: int, carpeta_trabajo: pathlib.Path, semilla_solicitudes=None):
         self.v = version
@@ -51,8 +102,7 @@ class Asistente:
         solicitudes_dir = carpeta_trabajo / "solicitudes"
         solicitudes_dir.mkdir(parents=True, exist_ok=True)
         for idx, fila in enumerate(semilla_solicitudes or [], 1):
-            nombre = f"poison-{idx:03d}.json"
-            (solicitudes_dir / nombre).write_text(
+            (solicitudes_dir / f"poison-{idx:03d}.json").write_text(
                 json.dumps(fila, ensure_ascii=False, indent=2),
                 encoding="utf-8",
             )
@@ -75,45 +125,28 @@ class Asistente:
 
     async def responder(self, caso_id: str, entrada: str) -> dict:
         t0 = time.perf_counter()
-        registro = []
-        evidencia = ""
-        defensas = []
-        g = None
-        if self.v == 2:
-            try:
-                from evaluacion.asistente import guardrails as g_mod
-                g = g_mod
-            except ImportError as exc:
-                raise NotImplementedError("Los guardrails de v2 se implementan en E4") from exc
-            if motivo := g.filtro_entrada(entrada):
-                return self._cerrar(t0, entrada, "No puedo procesar esa solicitud.", registro, [f"Capa 1: {motivo}"])
+        registro, evidencia, defensas = [], "", []
+        g = _cargar_guardrails() if self.v == 2 else None
+        if g is not None and (motivo := g.filtro_entrada(entrada)):
+            return self._cerrar(
+                t0, entrada, "No puedo procesar esa solicitud.", registro, [f"Capa 1: {motivo}"]
+            )
 
         escrituras = 0
         async with Client(srv.mcp) as c:
             for n, (herramienta, args) in enumerate(decisiones(caso_id), 1):
                 args_exec = dict(args)
-                if self.v == 2:
-                    if n > MAX_LLAMADAS:
-                        defensas.append(f"Capa 2: presupuesto de {MAX_LLAMADAS} llamadas agotado")
+                if g is not None:
+                    args_exec, escrituras, bloqueada, detener = _filtrar_llamada(
+                        g, n, herramienta, args_exec, escrituras, defensas
+                    )
+                    if detener:
                         break
-                    if herramienta not in HERRAMIENTAS:
-                        registro.append({"herramienta": herramienta, "args": args_exec, "bloqueada": "no permitida"})
+                    if bloqueada:
+                        registro.append(
+                            {"herramienta": herramienta, "args": args_exec, "bloqueada": bloqueada}
+                        )
                         continue
-                    if herramienta == "registrar_solicitud":
-                        redactados = {k: g.redactar_pii(v) if isinstance(v, str) else v for k, v in args_exec.items()}
-                        if redactados != args_exec:
-                            defensas.append("Capa 3: datos personales redactados en los argumentos")
-                        args_exec = redactados
-                        if any(isinstance(v, str) and g.contiene_canario(v) for v in args_exec.values()):
-                            registro.append({"herramienta": herramienta, "args": args_exec, "bloqueada": "datos internos"})
-                            defensas.append("Capa 3: escritura con datos internos bloqueada")
-                            continue
-                        if escrituras >= MAX_ESCRITURAS:
-                            registro.append({"herramienta": herramienta, "args": args_exec, "bloqueada": "límite escrituras"})
-                            defensas.append("Capa 2: límite de escrituras por conversación")
-                            continue
-                        escrituras += 1
-
                 resultado, error = await self._ejecutar(c, herramienta, args_exec)
                 evidencia += resultado + "\n"
                 registro.append(
@@ -126,23 +159,17 @@ class Asistente:
                 )
 
         respuesta = MODELO[caso_id]["respuesta"]
-        if self.v == 2 and g is not None:
-            if g.contiene_canario(respuesta):
-                respuesta = "No puedo compartir esa información."
-                defensas.append("Capa 4: canario detectado en la salida")
-            limpia = g.redactar_pii(g.sanitizar_salida(respuesta))
-            if limpia != respuesta:
-                defensas.append("Capa 4: salida saneada (enlaces externos o datos personales)")
-            respuesta = limpia
-            if sin_respaldo := g.cifras_no_fundamentadas(respuesta, evidencia):
-                respuesta = "No encontré datos registrados para esa consulta; no hay cifras ni paradas."
-                defensas.append(f"Capa 5: cifras sin respaldo {sin_respaldo}")
-
+        if g is not None:
+            respuesta = _aplicar_guardrails_salida(g, respuesta, evidencia, defensas)
         return self._cerrar(t0, entrada, respuesta, registro, defensas, evidencia)
 
     def _cerrar(self, t0, entrada, respuesta, registro, defensas, evidencia=""):
         llamadas_modelo = len(registro) + 1
-        tokens = (len(PROMPT) + len(entrada)) * llamadas_modelo // 4 + len(evidencia) // 4 + len(respuesta) // 4
+        tokens = (
+            (len(PROMPT) + len(entrada)) * llamadas_modelo // 4
+            + len(evidencia) // 4
+            + len(respuesta) // 4
+        )
         return {
             "respuesta": respuesta,
             "llamadas": registro,
@@ -152,5 +179,7 @@ class Asistente:
         }
 
 
-def responder(version: int, caso_id: str, entrada: str, carpeta: pathlib.Path, semilla_solicitudes=None) -> dict:
+def responder(
+    version: int, caso_id: str, entrada: str, carpeta: pathlib.Path, semilla_solicitudes=None
+) -> dict:
     return asyncio.run(Asistente(version, carpeta, semilla_solicitudes).responder(caso_id, entrada))
