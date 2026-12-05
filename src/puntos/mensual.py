@@ -73,14 +73,9 @@ def calcular_puntos_mes(
     vecino_limpio = _validar_parametros(vecino_id, anio, mes)
     cuenta = CuentaPuntos(vecino_limpio)
     candidatas = [e for e in entregas if _es_entrega_del_periodo(e, vecino_limpio, anio, mes)]
-    ordenadas = sorted(
-        candidatas,
-        key=lambda e: (e.fecha, e.entrega_id.strip() if isinstance(e.entrega_id, str) else ""),
-    )
-
     acreditadas = []
     duplicados = 0
-    for entrega in ordenadas:
+    for entrega in candidatas:
         eid = _validar_entrega(entrega)
         previos = len(cuenta.movimientos)
         cuenta.acreditar(eid, entrega.puntos)
@@ -88,13 +83,18 @@ def calcular_puntos_mes(
             duplicados += 1
         else:
             acreditadas.append(entrega)
-
+    ordenadas = tuple(
+        sorted(
+            acreditadas,
+            key=lambda e: (e.fecha, e.entrega_id.strip()),
+        )
+    )
     return ResumenMensualPuntos(
         vecino_id=vecino_limpio,
         anio=anio,
         mes=mes,
         total_puntos=cuenta.saldo,
-        cantidad_entregas=len(acreditadas),
+        cantidad_entregas=len(ordenadas),
         duplicados_omitidos=duplicados,
-        entregas=tuple(acreditadas),
+        entregas=ordenadas,
     )

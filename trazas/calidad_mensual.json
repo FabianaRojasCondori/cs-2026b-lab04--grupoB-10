@@ -6,8 +6,8 @@
  },
  "Pruebas (HU-12)": {
   "ok": true,
-  "detalle": "23 pasan, 0 fallan",
-  "valor": 23
+  "detalle": "24 pasan, 0 fallan",
+  "valor": 24
  },
  "Cobertura": {
   "ok": true,

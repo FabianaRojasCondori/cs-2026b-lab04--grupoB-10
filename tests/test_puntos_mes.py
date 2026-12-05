@@ -63,6 +63,17 @@ def test_duplicado_con_espacios_o_monto_alterado_se_ignora():
     assert resumen.duplicados_omitidos == 1
 
 
+def test_duplicado_conserva_primer_registro_de_entrada_aunque_fecha_sea_posterior():
+    entregas = [
+        Entrega("sol-001", "vecino-7", date(2026, 11, 12), 20),
+        Entrega("sol-001", "vecino-7", date(2026, 11, 5), 999),
+    ]
+    resumen = mod.calcular_puntos_mes(entregas, "vecino-7", 2026, 11)
+    assert resumen.total_puntos == 20
+    assert resumen.cantidad_entregas == 1
+    assert resumen.duplicados_omitidos == 1
+
+
 def test_excluye_estados_no_acreditados():
     entregas = [
         Entrega("sol-10", "vecino-7", date(2026, 11, 2), 10, estado="Pendiente"),
