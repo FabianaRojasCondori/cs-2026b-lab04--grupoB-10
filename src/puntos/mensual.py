@@ -3,6 +3,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 
+from src.puntos.cuenta import CuentaPuntos
+
 ESTADO_ACREDITADO = "PuntosAcreditados"
 
 
@@ -41,12 +43,58 @@ def _validar_parametros(vecino_id: str, anio: int, mes: int) -> str:
     return vecino_id.strip()
 
 
+def _es_entrega_del_periodo(entrega: EntregaPuntos, vecino_id: str, anio: int, mes: int) -> bool:
+    """Indica si la entrega acreditada pertenece al vecino y mes solicitados."""
+    return (
+        isinstance(entrega.vecino_id, str)
+        and entrega.vecino_id.strip() == vecino_id
+        and entrega.estado == ESTADO_ACREDITADO
+        and entrega.fecha.year == anio
+        and entrega.fecha.month == mes
+    )
+
+
+def _validar_entrega(entrega: EntregaPuntos) -> str:
+    """Valida los campos obligatorios de una entrega y normaliza su identificador."""
+    if not isinstance(entrega.entrega_id, str) or not entrega.entrega_id.strip():
+        raise ValueError("El identificador de entrega es obligatorio")
+    if isinstance(entrega.puntos, bool) or not isinstance(entrega.puntos, int):
+        raise ValueError("Los puntos deben ser un entero positivo")
+    return entrega.entrega_id.strip()
+
+
 def calcular_puntos_mes(
     entregas: Iterable[EntregaPuntos],
     vecino_id: str,
     anio: int,
     mes: int,
 ) -> ResumenMensualPuntos:
-    """Calcula el total mensual de puntos acreditados para un vecino."""
-    _validar_parametros(vecino_id, anio, mes)
-    raise NotImplementedError("Cálculo mensual pendiente de implementar en T3")
+    """Calcula el total mensual de puntos acreditados reutilizando CuentaPuntos."""
+    vecino_limpio = _validar_parametros(vecino_id, anio, mes)
+    cuenta = CuentaPuntos(vecino_limpio)
+    candidatas = [e for e in entregas if _es_entrega_del_periodo(e, vecino_limpio, anio, mes)]
+    ordenadas = sorted(
+        candidatas,
+        key=lambda e: (e.fecha, e.entrega_id.strip() if isinstance(e.entrega_id, str) else ""),
+    )
+
+    acreditadas = []
+    duplicados = 0
+    for entrega in ordenadas:
+        eid = _validar_entrega(entrega)
+        previos = len(cuenta.movimientos)
+        cuenta.acreditar(eid, entrega.puntos)
+        if len(cuenta.movimientos) == previos:
+            duplicados += 1
+        else:
+            acreditadas.append(entrega)
+
+    return ResumenMensualPuntos(
+        vecino_id=vecino_limpio,
+        anio=anio,
+        mes=mes,
+        total_puntos=cuenta.saldo,
+        cantidad_entregas=len(acreditadas),
+        duplicados_omitidos=duplicados,
+        entregas=tuple(acreditadas),
+    )
