@@ -1,0 +1,18 @@
+# Biblioteca estándar usada en el proyecto y paquetes externos aprobados por EcoRecicla AQP
+abc
+collections
+csv
+dataclasses
+datetime
+decimal
+io
+json
+pathlib
+re
+typing
+uuid
+src
+fitness
+pytest
+jsonschema
+yaml

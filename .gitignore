@@ -6,3 +6,7 @@ __pycache__/
 
 # Lab 10: sandbox del agente (copia del repo), nunca se versiona
 agentes/trabajo/
+
+# Lab 12: reporte temporal de cobertura
+trazas/.cov.json
+.coverage
