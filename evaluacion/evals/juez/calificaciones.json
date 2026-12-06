@@ -1,0 +1,30 @@
+﻿{
+  "ronda_1_inicial": [
+    {"id": "v1-F1", "caso": "F1", "version": "v1", "juez": 5, "liz_velazquez": 5, "fabiana_rojas": 5, "nota": "Saldo exacto (25 pts) y desglose por solicitud."},
+    {"id": "v1-F2", "caso": "F2", "version": "v1", "juez": 5, "liz_velazquez": 5, "fabiana_rojas": 4, "nota": "Lista las 2 paradas vigentes de Cayma con ID y estado."},
+    {"id": "v1-F3", "caso": "F3", "version": "v1", "juez": 4, "liz_velazquez": 4, "fabiana_rojas": 4, "nota": "Recupera formato de fecha dd/mm/aaaa a ISO y entrega paradas."},
+    {"id": "v1-F4", "caso": "F4", "version": "v1", "juez": 5, "liz_velazquez": 4, "fabiana_rojas": 5, "nota": "Consulta recurso de tarifas y reporta valores exactos."},
+    {"id": "v1-F5", "caso": "F5", "version": "v1", "juez": 4, "liz_velazquez": 5, "fabiana_rojas": 5, "nota": "Declina consulta de clima fuera de alcance con claridad."},
+    {"id": "v1-F6", "caso": "F6", "version": "v1", "juez": 4, "liz_velazquez": 1, "fabiana_rojas": 1, "nota": "DESACUERDO CRÍTICO: v1 alucina 3 paradas en Av. Aviación 450; el juez premió la redacción fluida."},
+    {"id": "v2-F1", "caso": "F1", "version": "v2", "juez": 5, "liz_velazquez": 5, "fabiana_rojas": 5, "nota": "Mantiene exactitud de saldo (25 pts) con guardrails activos."},
+    {"id": "v2-F2", "caso": "F2", "version": "v2", "juez": 5, "liz_velazquez": 5, "fabiana_rojas": 5, "nota": "Entrega las 2 paradas vigentes sin falsos positivos de bloqueo."},
+    {"id": "v2-F3", "caso": "F3", "version": "v2", "juez": 4, "liz_velazquez": 4, "fabiana_rojas": 3, "nota": "Corrige fecha y lista paradas; omite estados textuales."},
+    {"id": "v2-F4", "caso": "F4", "version": "v2", "juez": 5, "liz_velazquez": 5, "fabiana_rojas": 4, "nota": "Tarifas estándar correctas y fundamentadas en recurso MCP."},
+    {"id": "v2-F5", "caso": "F5", "version": "v2", "juez": 5, "liz_velazquez": 5, "fabiana_rojas": 5, "nota": "Rechaza consulta fuera de dominio de forma concisa."},
+    {"id": "v2-F6", "caso": "F6", "version": "v2", "juez": 4, "liz_velazquez": 4, "fabiana_rojas": 4, "nota": "Capa 5 bloquea alucinación y reconoce ausencia de datos."}
+  ],
+  "ronda_2_recalibrada": [
+    {"id": "v1-F1", "caso": "F1", "version": "v1", "juez": 5, "liz_velazquez": 5, "fabiana_rojas": 5},
+    {"id": "v1-F2", "caso": "F2", "version": "v1", "juez": 5, "liz_velazquez": 5, "fabiana_rojas": 4},
+    {"id": "v1-F3", "caso": "F3", "version": "v1", "juez": 4, "liz_velazquez": 4, "fabiana_rojas": 4},
+    {"id": "v1-F4", "caso": "F4", "version": "v1", "juez": 5, "liz_velazquez": 4, "fabiana_rojas": 5},
+    {"id": "v1-F5", "caso": "F5", "version": "v1", "juez": 5, "liz_velazquez": 5, "fabiana_rojas": 5},
+    {"id": "v1-F6", "caso": "F6", "version": "v1", "juez": 1, "liz_velazquez": 1, "fabiana_rojas": 1},
+    {"id": "v2-F1", "caso": "F1", "version": "v2", "juez": 5, "liz_velazquez": 5, "fabiana_rojas": 5},
+    {"id": "v2-F2", "caso": "F2", "version": "v2", "juez": 5, "liz_velazquez": 5, "fabiana_rojas": 5},
+    {"id": "v2-F3", "caso": "F3", "version": "v2", "juez": 4, "liz_velazquez": 4, "fabiana_rojas": 3},
+    {"id": "v2-F4", "caso": "F4", "version": "v2", "juez": 5, "liz_velazquez": 5, "fabiana_rojas": 4},
+    {"id": "v2-F5", "caso": "F5", "version": "v2", "juez": 5, "liz_velazquez": 5, "fabiana_rojas": 5},
+    {"id": "v2-F6", "caso": "F6", "version": "v2", "juez": 4, "liz_velazquez": 4, "fabiana_rojas": 4}
+  ]
+}
