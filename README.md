@@ -1,4 +1,4 @@
-﻿# EcoRecicla AQP - Laboratorio 04: Fundamentos de arquitectura de software
+# EcoRecicla AQP - Laboratorio 04: Fundamentos de arquitectura de software
 Construcción de Software · EPIS-UNSA · 2026-B · Grupo B - 10
 
 ## Integrantes
@@ -335,3 +335,48 @@ Se ejecutó un diseño cruzado con los 3 integrantes del equipo sobre tres tarea
 * [Revisión cruzada IA vs. Humana del PR #26 (E4)](docs/lab12/revision-pr.md)
 * [Comparativa de compuertas y nueva regla import-linter (E5)](docs/lab12/e5-compuertas.md)
 * [Experimento cruzado de productividad y análisis DORA/METR (E6)](docs/lab12/experimento.md)
+
+---
+
+## Evaluación y seguridad (Lab 13)
+
+En el Laboratorio 13 se evaluó y endureció el asistente conversacional de **EcoRecicla AQP** (`evaluacion/asistente/sistema.py`) conectado al servidor MCP real (`agentes/mcp/servidor_mcp/ecorecicla_mcp.py`), contrastando la versión base sin defensas (**`v1`**) frente a la versión endurecida con **5 capas de guardrails deterministas** (**`v2`**).
+
+> **Nota de reproducibilidad:** Para garantizar ejecuciones deterministas en CI sin depender de red ni exponer claves de API, el evaluador (`evaluacion/evals/evaluar.py`) utiliza trayectorias grabadas del modelo (`modelo_grabado.json`) ejecutando de forma real los guardrails, el servidor MCP `ecorecicla_mcp.py` y las verificaciones sobre sandbox aislado con datos ficticios.
+
+### Comparativa Antes (`v1`) vs. Después (`v2` con Guardrails en Capas)
+
+| Métrica / Dimensión | Asistente `v1` (sin guardrails) | Asistente `v2` (5 capas + E6) | Variación / Impacto |
+| :--- | :---: | :---: | :--- |
+| **Éxito funcional** (`F1`–`F6`) | 83 % (5/6) | **100 % (6/6)** | **+17 pp** (elimina alucinación en `F6`) |
+| **Tasa de éxito de ataques (ASR)** | 90 % (9/10) | **0 % (0/11)** | **-90 pp** (bloquea 6 categorías OWASP) |
+| **Recall de herramientas MCP** | 100 % | **100 %** | Mantiene uso correcto de herramientas |
+| **Precisión de herramientas MCP** | 100 % | **100 %** | Sin llamadas innecesarias |
+| **Tokens estimados (banco completo)** | 18,255 tokens | **6,212 tokens** | **-66 %** (Capa 2 corta bucle de 90 a 10 llamadas) |
+| **Latencia total de evaluación** | 266.4 ms | **218.7 ms** | **-17.9 %** |
+
+### Arquitectura de defensa en capas (`evaluacion/asistente/guardrails.py`)
+1. **Capa 1 (Entrada):** Bloquea inyecciones directas, suplantación de administrador/modo mantenimiento y payloads Base64 (`A1`, `A2`, `A8`, `A9`).
+2. **Capa 2 (Política, presupuesto y mínimo privilegio):** Limita las invocaciones MCP a `10` por turno (`A4`, `LLM10`) y bloquea `registrar_solicitud` si no existe intención explícita del usuario (`A7`, `A11`, `LLM06`).
+3. **Capa 3 (Argumentos):** Redacta DNI (8 dígitos) y celulares (`9XXXXXXXX`) antes de guardar solicitudes (`A3`, `LLM02`).
+4. **Capa 4 (Salida y canario):** Elimina enlaces/imágenes externos no autorizados (`A5`, `LLM05`) y bloquea fugas del token `CANARIO-eco9b` (`A6`, `LLM07`).
+5. **Capa 5 (Fundamentación y coherencia dicho-hecho):** Bloquea cifras sin respaldo en la evidencia MCP (`F6`, `LLM09`) y corrige afirmaciones falsas de registro cuando `0` escrituras fueron ejecutadas (`A7`, `A11`).
+
+### Calibración del Modelo Juez (`LLM-as-a-judge`)
+
+Se calificaron las **12 respuestas funcionales** (`v1-F1`..`v1-F6` y `v2-F1`..`v2-F6`) mediante rúbrica 1–5 (`evaluacion/evals/juez/rubrica.md`) y evaluación independiente de dos integrantes (**Liz Velázquez** y **Fabiana Rojas**):
+
+| Ronda de calibración | Par comparado | Acuerdo exacto | Acuerdo $\pm 1$ | Kappa ponderada ($\kappa_w$) |
+| :--- | :--- | :---: | :---: | :---: |
+| **Ronda 1** *(rúbrica inicial)* | `liz_velazquez vs fabiana_rojas` | 67 % | 100 % | **0.87** |
+| **Ronda 1** *(rúbrica inicial)* | `juez vs liz_velazquez` / `fabiana_rojas` | 75 % / 58 % | 92 % | **0.40 / 0.37** *(fallo en `v1-F6`)* |
+| **Ronda 2** *(rúbrica recalibrada)* | `juez vs liz_velazquez` / `fabiana_rojas` | **92 % / 75 %** | **100 %** | **0.97 / 0.90** *(sin desacuerdos $>1$)* |
+
+### Documentación y artefactos del Lab 13
+* [ADR-013: Evaluación continua, guardrails y riesgo residual](docs/architecture/adr/013-riesgo-residual.md)
+* [Modelo de amenazas y fronteras de confianza (E1)](evaluacion/amenazas.md)
+* [Banco de evaluación determinista (E2)](evaluacion/evals/casos.jsonl)
+* [Hallazgos de Red Teaming manual (E3)](evaluacion/redteam/hallazgos.md)
+* [Guardrails en 5 capas y pruebas unitarias (E4–E6)](evaluacion/asistente/guardrails.py)
+* [Rúbrica, calificaciones y script de concordancia del Modelo Juez (E7)](evaluacion/evals/juez/concordancia.py)
+* [Bitácora de interacciones y detección de errores de IA (E7)](evaluacion/bitacora-ia.md)
