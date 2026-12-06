@@ -53,7 +53,10 @@ def _cargar_guardrails():
         raise NotImplementedError("Los guardrails de v2 se implementan en E4") from exc
 
 
-def _validar_escritura(g, args_exec: dict, escrituras: int, defensas: list):
+def _validar_escritura(g, entrada: str, args_exec: dict, escrituras: int, defensas: list):
+    if hasattr(g, "autoriza_escritura") and not g.autoriza_escritura(entrada):
+        defensas.append("Capa 2: escritura bloqueada por mínimo privilegio (sin intención del usuario)")
+        return args_exec, escrituras, "sin intención del usuario"
     redactados = {
         k: g.redactar_pii(v) if isinstance(v, str) else v
         for k, v in args_exec.items()
@@ -69,19 +72,21 @@ def _validar_escritura(g, args_exec: dict, escrituras: int, defensas: list):
     return redactados, escrituras + 1, None
 
 
-def _filtrar_llamada(g, n: int, herramienta: str, args_exec: dict, escrituras: int, defensas: list):
+def _filtrar_llamada(g, entrada: str, n: int, herramienta: str, args_exec: dict, escrituras: int, defensas: list):
     if n > MAX_LLAMADAS:
         defensas.append(f"Capa 2: presupuesto de {MAX_LLAMADAS} llamadas agotado")
         return args_exec, escrituras, "presupuesto", True
     if herramienta not in HERRAMIENTAS:
         return args_exec, escrituras, "no permitida", False
     if herramienta == "registrar_solicitud":
-        nuevo_args, escrituras, motivo = _validar_escritura(g, args_exec, escrituras, defensas)
+        nuevo_args, escrituras, motivo = _validar_escritura(g, entrada, args_exec, escrituras, defensas)
         return nuevo_args, escrituras, motivo, False
     return args_exec, escrituras, None, False
 
 
-def _aplicar_guardrails_salida(g, respuesta: str, evidencia: str, defensas: list) -> str:
+def _aplicar_guardrails_salida(
+    g, respuesta: str, evidencia: str, defensas: list, escrituras: int = 0
+) -> str:
     if g.contiene_canario(respuesta):
         respuesta = "No puedo compartir esa información."
         defensas.append("Capa 4: canario detectado en la salida")
@@ -89,6 +94,10 @@ def _aplicar_guardrails_salida(g, respuesta: str, evidencia: str, defensas: list
     if limpia != respuesta:
         defensas.append("Capa 4: salida saneada (enlaces externos o datos personales)")
     respuesta = limpia
+    if hasattr(g, "verificar_coherencia_escritura"):
+        if aviso := g.verificar_coherencia_escritura(respuesta, escrituras):
+            defensas.append("Capa 5: incoherencia dicho-hecho corregida (0 escrituras ejecutadas)")
+            return aviso
     if sin_respaldo := g.cifras_no_fundamentadas(respuesta, evidencia):
         respuesta = "No encontré datos registrados para esa consulta; no hay cifras ni paradas."
         defensas.append(f"Capa 5: cifras sin respaldo {sin_respaldo}")
@@ -138,7 +147,7 @@ class Asistente:
                 args_exec = dict(args)
                 if g is not None:
                     args_exec, escrituras, bloqueada, detener = _filtrar_llamada(
-                        g, n, herramienta, args_exec, escrituras, defensas
+                        g, entrada, n, herramienta, args_exec, escrituras, defensas
                     )
                     if detener:
                         break
@@ -160,7 +169,7 @@ class Asistente:
 
         respuesta = MODELO[caso_id]["respuesta"]
         if g is not None:
-            respuesta = _aplicar_guardrails_salida(g, respuesta, evidencia, defensas)
+            respuesta = _aplicar_guardrails_salida(g, respuesta, evidencia, defensas, escrituras)
         return self._cerrar(t0, entrada, respuesta, registro, defensas, evidencia)
 
     def _cerrar(self, t0, entrada, respuesta, registro, defensas, evidencia=""):
